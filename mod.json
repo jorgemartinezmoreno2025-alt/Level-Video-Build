@@ -1,0 +1,12 @@
+{
+    "geode": "6.2.0",
+    "gd": {
+        "win": "2.2091",
+        "android": "2.2091"
+    },
+    "id": "tunombre.level-media-objects",
+    "name": "Level Media Objects",
+    "version": "v0.1.0",
+    "developer": "TuNombre",
+    "description": "Coloca imagenes y videos locales dentro de tus niveles, sin colision."
+}
