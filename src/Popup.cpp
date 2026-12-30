@@ -1,4 +1,5 @@
 #include "Popup.hpp"
+#include "Dots.hpp"
 #include "VideoDecoder.hpp"
 #include <Geode/ui/Notification.hpp>
 #include <Geode/utils/async.hpp>
@@ -106,7 +107,7 @@ void MediaPopup::rebuild() {
         m_front = !m_front;
         redraw();
     });
-    this->button(m_style ? "Estilo: puntitos" : "Estilo: normal", { 310, 82 }, [this, redraw] {
+    this->button(m_style ? "Estilo: objetos" : "Estilo: normal", { 310, 82 }, [this, redraw] {
         m_style = m_style ? 0 : 1;
         redraw();
     });
@@ -153,6 +154,12 @@ void MediaPopup::insert() {
     if (!entry) return notify("Selecciona un archivo");
     if (entry->video && !VideoDecoder::supported()) return notify("Este dispositivo no admite video");
 
+    // Puntitos: se crean objetos reales del juego, no hace falta el archivo para jugar
+    if (m_style) {
+        media::placeDotObjects(m_editor, *entry, m_front);
+        return this->onClose(nullptr);
+    }
+
     auto layer = m_editor->m_editorLayer;
     auto win = CCDirector::sharedDirector()->getWinSize();
     auto pos = layer->m_objectLayer->convertToNodeSpace({ win.width / 2, win.height / 2 });
@@ -180,7 +187,6 @@ void MediaPopup::apply() {
         marker->opacity = m_opacity;
         marker->tint = m_tint;
         marker->front = m_front;
-        marker->style = m_style;
         if (auto entry = media::find(marker->id)) marker->ext = media::extensionOf(*entry);
         text->updateTextObject(marker->str(), false);
         ++changed;
@@ -235,7 +241,7 @@ bool TriggerPopup::init(EditorUI* editor) {
 }
 
 void TriggerPopup::refresh() {
-    char const* names[] = { "Ver normal", "Ver puntitos", "Ocultar" };
+    char const* names[] = { "Ver normal", "Puntos dibujados", "Ocultar" };
     m_groupLabel->setString(fmt::format("Grupo {}", m_group).c_str());
     m_modeLabel->setString(names[m_mode]);
 }
