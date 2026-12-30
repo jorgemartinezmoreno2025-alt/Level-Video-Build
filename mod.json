@@ -6,7 +6,15 @@
     },
     "id": "tunombre.level-media-objects",
     "name": "Level Media Objects",
-    "version": "v0.1.0",
+    "version": "v0.2.0",
     "developer": "TuNombre",
-    "description": "Pon tus fotos y videos dentro de tus niveles, sin colision."
+    "description": "Pon tus fotos y videos dentro de tus niveles, sin colision.",
+    "settings": {
+        "media-url": {
+            "type": "string",
+            "name": "Carpeta de descargas",
+            "description": "Direccion publica donde estan las fotos y videos de los niveles.",
+            "default": "https://raw.githubusercontent.com/jorgemartinezmoreno2025-alt/Level-Video-Build/main/media/"
+        }
+    }
 }

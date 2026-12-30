@@ -31,8 +31,20 @@ Formatos admitidos: **PNG, JPG, JPEG y MP4**.
 
 Mantén el dedo (o el ratón) sobre el botón y **arrástralo**. Se guarda su posición.
 
+## Puntitos y triggers
+
+- **Estilo: puntitos** convierte la foto o el video en circulos de colores.
+- Para cambiarlo jugando: pon la foto o video en un **grupo** (Edit Group), abre **Triggers**, elige el mismo grupo y un modo (normal, puntitos u ocultar) y crea el trigger. Actua cuando el jugador pasa por su posicion.
+
+## Compartir tus niveles
+
+1. Sube **el mismo archivo** que importaste a la carpeta **media** de tu repositorio de GitHub (maximo 25 MB desde la web).
+2. Quien juegue el nivel vera el boton **Descargar medias** en la pantalla del nivel.
+
+Los archivos de esa carpeta son publicos. Sube solo cosas tuyas.
+
 ## Ten en cuenta
 
 - Los vídeos se reproducen **sin sonido** y en bucle.
 - Recomendado: MP4 en **H.264**, a **720p** o menos.
-- Los archivos se quedan en tu dispositivo. Si compartes el nivel, la otra persona necesita este mod e importar **los mismos archivos**.
+- Quien juegue tu nivel necesita este mod.
