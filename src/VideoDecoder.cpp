@@ -180,7 +180,7 @@ bool VideoDecoder::poll(std::vector<uint8_t>& rgba, int& width, int& height) {
 
 void VideoDecoder::restart() { m_impl->rewind = true; }
 
-#else
+#elif !defined(__ANDROID__)
 struct VideoDecoder::Impl {};
 bool VideoDecoder::supported() { return false; }
 bool VideoDecoder::probe(std::string const&, int&, int&) { return false; }
