@@ -31,6 +31,14 @@ Formatos admitidos: **PNG, JPG, JPEG y MP4**.
 
 Mantén el dedo (o el ratón) sobre el botón y **arrástralo**. Se guarda su posición.
 
+## Puntitos hechos con objetos
+
+Elige **Estilo: objetos** y pulsa **Insertar**. La foto se construye con puntos reales del juego, de colores, que se atraviesan. Se ven **sin tener el mod** y sin descargar nada.
+
+- Todos quedan en un **grupo**: usa los triggers normales del juego (Move, Alpha...) para moverlos u ocultarlos.
+- Con un video se capturan 10 fotogramas y se animan en bucle con triggers.
+- Son muchos objetos: se deshace borrando el grupo.
+
 ## Puntitos y triggers
 
 - **Estilo: puntitos** convierte la foto o el video en circulos de colores.

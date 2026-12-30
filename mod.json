@@ -6,7 +6,7 @@
     },
     "id": "tunombre.level-media-objects",
     "name": "Level Media Objects",
-    "version": "v0.2.0",
+    "version": "v0.3.0",
     "developer": "TuNombre",
     "description": "Pon tus fotos y videos dentro de tus niveles, sin colision.",
     "settings": {
