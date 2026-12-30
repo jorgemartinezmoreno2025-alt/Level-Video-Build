@@ -1,10 +1,11 @@
-#include "Media.hpp"
+#include "Embed.hpp"
 #include "Popup.hpp"
 #include "VideoDecoder.hpp"
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/TextGameObject.hpp>
+#include <Geode/utils/base64.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <algorithm>
 #include <unordered_map>
@@ -101,6 +102,7 @@ class MediaOverlay : public CCNode {
     unsigned int m_count = 0;
     float m_timer = 0.f;
     std::vector<Switch> m_switches;
+    std::unordered_set<TextGameObject*> m_pieces;
     bool m_editor = false;
 
     static constexpr int TAG = 0x4C4D4F;
@@ -147,12 +149,30 @@ public:
     }
 
 private:
+    // Saca los archivos que vienen dentro del nivel
+    void unpack(CCArray* objects) {
+        std::vector<std::string> texts;
+        for (auto object : CCArrayExt<GameObject*>(objects)) {
+            if (object->m_objectID != 914) continue;
+            auto text = static_cast<TextGameObject*>(object);
+            if (m_pieces.contains(text)) continue;
+            std::string value = text->m_text;
+            if (!value.starts_with("LMOF|")) continue;
+            m_pieces.insert(text);
+            hideGlyphs(text);
+            texts.push_back(std::move(value));
+        }
+        if (!texts.empty()) media::restore(texts);
+    }
+
     void scan(CCArray* objects) {
+        this->unpack(objects);
         std::unordered_set<TextGameObject*> alive;
         m_switches.clear();
         for (auto object : CCArrayExt<GameObject*>(objects)) {
             if (object->m_objectID != 914) continue;
             auto text = static_cast<TextGameObject*>(object);
+            if (m_pieces.contains(text)) continue;
             if (auto trigger = media::parseTrigger(text->m_text)) {
                 m_switches.push_back({ text, *trigger });
                 continue;
@@ -318,13 +338,33 @@ class $modify(LMOTextObject, TextGameObject) {
     }
 
     void updateTextObject(std::string text, bool defaultFont) {
+        if (text.starts_with("LMOF|")) {
+            TextGameObject::updateTextObject(".", defaultFont);
+            hideGlyphs(this);
+            m_text = text;
+            return;
+        }
         if (auto marker = media::parse(text)) this->hideMarker(text, *marker, defaultFont);
         else if (auto trigger = media::parseTrigger(text)) this->showTrigger(text, *trigger, defaultFont);
         else TextGameObject::updateTextObject(std::move(text), defaultFont);
     }
 
     void customObjectSetup(std::vector<std::string>& values, std::vector<void*>& exists) {
+        // Los trozos de archivo son muy largos: no se dibujan sus letras
+        std::string piece;
+        if (values.size() > 31) {
+            auto decoded = utils::base64::decodeString(values[31]);
+            if (decoded.isOk() && decoded.unwrap().starts_with("LMOF|")) {
+                piece = decoded.unwrap();
+                values[31] = utils::base64::encode(std::string_view("."));
+            }
+        }
         TextGameObject::customObjectSetup(values, exists);
+        if (!piece.empty()) {
+            m_text = piece;
+            hideGlyphs(this);
+            return;
+        }
         std::string text = m_text;
         if (auto marker = media::parse(text)) this->hideMarker(text, *marker, false);
         else if (auto trigger = media::parseTrigger(text)) this->showTrigger(text, *trigger, false);

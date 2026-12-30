@@ -1,4 +1,4 @@
-#include "Media.hpp"
+#include "Embed.hpp"
 #include <Geode/modify/EditLevelLayer.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
 #include <Geode/ui/Notification.hpp>
@@ -32,6 +32,7 @@ std::deque<Pending> missingIn(GJGameLevel* level) {
     std::unordered_set<std::string> local, seen;
     for (auto const& e : media::list()) local.insert(e.id);
 
+    std::vector<std::string> pieces;
     size_t from = 0;
     while (from < data.size()) {
         auto to = data.find(';', from);
@@ -52,6 +53,10 @@ std::deque<Pending> missingIn(GJGameLevel* level) {
         }
         auto text = utils::base64::decodeString(props["31"]);
         if (text.isErr()) continue;
+        if (text.unwrap().starts_with("LMOF|")) {
+            pieces.push_back(text.unwrap());
+            continue;
+        }
         auto marker = media::parse(text.unwrap());
         if (!marker || local.contains(marker->id) || !seen.insert(marker->id).second) continue;
 
@@ -60,6 +65,9 @@ std::deque<Pending> missingIn(GJGameLevel* level) {
         else pending.exts = { "png", "jpg", "jpeg", "mp4" };
         out.push_back(std::move(pending));
     }
+    // Los archivos que vienen dentro del nivel no hay que descargarlos
+    media::restore(pieces);
+    std::erase_if(out, [](auto const& p) { return media::find(p.id).has_value(); });
     return out;
 }
 

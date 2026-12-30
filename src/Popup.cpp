@@ -1,5 +1,6 @@
 #include "Popup.hpp"
 #include "Dots.hpp"
+#include "Embed.hpp"
 #include "VideoDecoder.hpp"
 #include <Geode/ui/Notification.hpp>
 #include <Geode/utils/async.hpp>
@@ -168,6 +169,10 @@ void MediaPopup::insert() {
     if (!object) return notify("No se pudo crear el objeto");
     object->updateTextObject(media::Marker{
         m_selected, m_opacity, m_tint, m_front, m_style, media::extensionOf(*entry) }.str(), false);
+    // Guarda tambien el archivo dentro del nivel
+    auto embedded = media::embed(layer, *entry, pos.x);
+    if (embedded.isErr()) notify(embedded.unwrapErr());
+    else notify("Guardado dentro del nivel", true);
     this->onClose(nullptr);
 }
 
