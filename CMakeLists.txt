@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-project(LevelMediaObjects VERSION 0.4.0)
+project(LevelMediaObjects VERSION 0.5.0)
 
 add_library(${PROJECT_NAME} SHARED
     src/Media.cpp
@@ -9,6 +9,7 @@ add_library(${PROJECT_NAME} SHARED
     src/Popup.cpp
     src/Download.cpp
     src/Dots.cpp
+    src/Embed.cpp
     src/VideoDecoder.cpp
     src/VideoDecoderAndroid.cpp
 )

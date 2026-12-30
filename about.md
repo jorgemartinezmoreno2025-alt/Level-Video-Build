@@ -31,6 +31,10 @@ Formatos admitidos: **PNG, JPG, JPEG y MP4**.
 
 Mantén el dedo (o el ratón) sobre el botón y **arrástralo**. Se guarda su posición.
 
+## Guardado dentro del nivel
+
+Al insertar una foto o un video de **hasta 2 MB**, se guarda dentro del nivel: no hace falta GitHub ni descargar nada. Quien juegue necesita el mod. Los archivos mas grandes se siguen compartiendo por la carpeta **media**.
+
 ## Puntitos hechos con objetos
 
 Elige **Estilo: objetos** y pulsa **Insertar**. La foto se construye con puntos reales del juego, de colores, que se atraviesan. Se ven **sin tener el mod** y sin descargar nada.
