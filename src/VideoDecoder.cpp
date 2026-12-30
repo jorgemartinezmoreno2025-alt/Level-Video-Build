@@ -2,13 +2,17 @@
 #include "VideoDecoder.hpp"
 
 #ifdef _WIN32
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
+#include <objbase.h>
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
-#include <mfobjidl.h>
 #include <atomic>
 #include <chrono>
 #include <mutex>
@@ -99,7 +103,7 @@ struct VideoDecoder::Impl {
         auto seekStart = [&] {
             PROPVARIANT pos{};
             pos.vt = VT_I8;
-            reader->SetCurrentPosition(GUID_NULL, pos);
+            reader->SetCurrentPosition(GUID{}, pos);
             start = now();
         };
 
