@@ -5,6 +5,8 @@
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/TextGameObject.hpp>
+#include <Geode/ui/GeodeUI.hpp>
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -17,6 +19,62 @@ void hideGlyphs(CCNode* object) {
         for (auto child : CCArrayExt<CCNode*>(children)) child->setVisible(false);
     }
 }
+
+// Menu con un boton que se pulsa o se arrastra
+class DraggableMenu : public CCMenu {
+    CCPoint m_touchStart;
+    CCPoint m_menuStart;
+    bool m_dragging = false;
+
+public:
+    static DraggableMenu* create() {
+        auto menu = new DraggableMenu();
+        menu->init();
+        menu->autorelease();
+        return menu;
+    }
+
+    // Mantiene el boton dentro de la pantalla
+    static CCPoint clampToScreen(CCPoint pos) {
+        auto win = CCDirector::sharedDirector()->getWinSize();
+        return {
+            std::clamp(pos.x, 20.f, win.width - 20.f),
+            std::clamp(pos.y, 20.f, win.height - 20.f)
+        };
+    }
+
+    bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
+        if (!CCMenu::ccTouchBegan(touch, event)) return false;
+        m_touchStart = touch->getLocation();
+        m_menuStart = this->getPosition();
+        m_dragging = false;
+        return true;
+    }
+
+    void ccTouchMoved(CCTouch* touch, CCEvent* event) override {
+        auto point = touch->getLocation();
+        float dx = point.x - m_touchStart.x;
+        float dy = point.y - m_touchStart.y;
+        if (!m_dragging) {
+            if (dx * dx + dy * dy < 64.f) return;
+            m_dragging = true;
+            CCMenu::ccTouchCancelled(touch, event);
+        }
+        this->setPosition(clampToScreen({ m_menuStart.x + dx, m_menuStart.y + dy }));
+    }
+
+    void ccTouchEnded(CCTouch* touch, CCEvent* event) override {
+        if (!m_dragging) return CCMenu::ccTouchEnded(touch, event);
+        m_dragging = false;
+        Mod::get()->setSavedValue<double>("button-x", this->getPositionX());
+        Mod::get()->setSavedValue<double>("button-y", this->getPositionY());
+    }
+
+    void ccTouchCancelled(CCTouch* touch, CCEvent* event) override {
+        if (!m_dragging) return CCMenu::ccTouchCancelled(touch, event);
+        m_dragging = false;
+    }
+};
 
 class MediaOverlay : public CCNode {
     struct Video {
@@ -219,15 +277,20 @@ class $modify(LMOEditorLayer, LevelEditorLayer) {
 class $modify(LMOEditorUI, EditorUI) {
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer)) return false;
-        auto sprite = ButtonSprite::create("Media");
-        sprite->setScale(.5f);
-        auto button = CCMenuItemExt::createSpriteExtra(sprite, [this](auto) {
+        auto logo = geode::createModLogo(Mod::get());
+        logo->setScale(36.f / logo->getContentSize().width);
+        auto button = CCMenuItemExt::createSpriteExtra(logo, [this](auto) {
             MediaPopup::create(this)->show();
         });
         button->setID("open-media"_spr);
-        auto menu = CCMenu::create();
+
+        auto menu = DraggableMenu::create();
         menu->setID("media-menu"_spr);
-        menu->setPosition({ 35.f, CCDirector::sharedDirector()->getWinSize().height * .65f });
+        float height = CCDirector::sharedDirector()->getWinSize().height;
+        menu->setPosition(DraggableMenu::clampToScreen({
+            static_cast<float>(Mod::get()->getSavedValue<double>("button-x", 35.0)),
+            static_cast<float>(Mod::get()->getSavedValue<double>("button-y", height * .65))
+        }));
         menu->addChild(button);
         this->addChild(menu, 100);
         return true;
