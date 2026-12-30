@@ -22,7 +22,7 @@ MediaPopup* MediaPopup::create(EditorUI* editor) {
 }
 
 bool MediaPopup::init(EditorUI* editor) {
-    if (!Popup::init(420.f, 270.f)) return false;
+    if (!Popup::init(420.f, 300.f)) return false;
     m_editor = editor;
     this->setTitle("Level Media Objects");
     // Un unico menu creado al abrir, para que reciba bien los toques del popup
@@ -61,8 +61,8 @@ void MediaPopup::rebuild() {
     };
     auto redraw = [later] { later([](MediaPopup* p) { p->rebuild(); }); };
 
-    this->button("Importar imagen", { 110, 220 }, [this] { this->pick(false); });
-    this->button("Importar video", { 310, 220 }, [this] { this->pick(true); });
+    this->button("Importar imagen", { 110, 248 }, [this] { this->pick(false); });
+    this->button("Importar video", { 310, 248 }, [this] { this->pick(true); });
 
     auto entries = media::list();
     int const perPage = 5;
@@ -74,41 +74,50 @@ void MediaPopup::rebuild() {
         auto const& e = entries[i];
         auto text = fmt::format("{}{} {}", e.id == m_selected ? "> " : "",
             e.video ? "[VID]" : "[IMG]", e.name.substr(0, 18));
-        this->button(text.c_str(), { 110.f, 185.f - row * 27.f }, [this, id = e.id, redraw] {
+        this->button(text.c_str(), { 110.f, 212.f - row * 29.f }, [this, id = e.id, redraw] {
             m_selected = id;
             redraw();
         }, .45f);
     }
     if (entries.empty()) label("Sin archivos", { 110, 140 }, .4f);
-    this->button("<", { 60, 40 }, [this, redraw] { --m_page; redraw(); });
-    label(fmt::format("{}/{}", m_page + 1, pages), { 110, 40 }, .4f);
-    this->button(">", { 160, 40 }, [this, redraw] { ++m_page; redraw(); });
+    this->button("<", { 60, 52 }, [this, redraw] { --m_page; redraw(); });
+    label(fmt::format("{}/{}", m_page + 1, pages), { 110, 52 }, .4f);
+    this->button(">", { 160, 52 }, [this, redraw] { ++m_page; redraw(); });
 
     if (auto e = media::find(m_selected); e && !e->video) {
-        if (auto tex = media::imageTexture(*e)) {
+        if (auto tex = m_style ? media::dotsTexture(*e) : media::imageTexture(*e)) {
             auto preview = CCSprite::createWithTexture(tex);
             auto size = preview->getContentSize();
             preview->setScale(std::min(120.f / size.width, 55.f / size.height));
-            preview->setPosition({ 310, 180 });
+            preview->setPosition({ 310, 207 });
             preview->setOpacity(static_cast<GLubyte>(m_opacity * 255 / 100));
             m_content->addChild(preview);
         }
     }
 
-    this->button("-", { 250, 138 }, [this, redraw] { m_opacity = std::max(0, m_opacity - 10); redraw(); });
-    label(fmt::format("Opacidad {}%", m_opacity), { 310, 138 }, .35f);
-    this->button("+", { 370, 138 }, [this, redraw] { m_opacity = std::min(100, m_opacity + 10); redraw(); });
-    this->button(m_tint ? "Color: canal" : "Color: original", { 310, 108 }, [this, redraw] {
+    this->button("-", { 250, 169 }, [this, redraw] { m_opacity = std::max(0, m_opacity - 10); redraw(); });
+    label(fmt::format("Opacidad {}%", m_opacity), { 310, 169 }, .35f);
+    this->button("+", { 370, 169 }, [this, redraw] { m_opacity = std::min(100, m_opacity + 10); redraw(); });
+    this->button(m_tint ? "Color: canal" : "Color: original", { 310, 140 }, [this, redraw] {
         m_tint = !m_tint;
         redraw();
     });
-    this->button(m_front ? "Capa: delante" : "Capa: detras", { 310, 80 }, [this, redraw] {
+    this->button(m_front ? "Capa: delante" : "Capa: detras", { 310, 111 }, [this, redraw] {
         m_front = !m_front;
         redraw();
     });
-    this->button("Insertar", { 265, 45 }, [this] { this->insert(); });
-    this->button("Aplicar", { 355, 45 }, [this] { this->apply(); });
-    this->button("Borrar archivo", { 310, 17 }, [this, redraw] {
+    this->button(m_style ? "Estilo: puntitos" : "Estilo: normal", { 310, 82 }, [this, redraw] {
+        m_style = m_style ? 0 : 1;
+        redraw();
+    });
+    this->button("Triggers", { 110, 20 }, [this] {
+        auto editor = m_editor;
+        this->onClose(nullptr);
+        TriggerPopup::create(editor)->show();
+    });
+    this->button("Insertar", { 265, 49 }, [this] { this->insert(); });
+    this->button("Aplicar", { 355, 49 }, [this] { this->apply(); });
+    this->button("Borrar archivo", { 310, 18 }, [this, redraw] {
         auto e = media::find(m_selected);
         if (!e) return notify("Selecciona un archivo");
         createQuickPopup("Borrar", "Los objetos que lo usen quedaran vacios.", "Cancelar", "Borrar",
@@ -142,7 +151,7 @@ void MediaPopup::pick(bool video) {
 void MediaPopup::insert() {
     auto entry = media::find(m_selected);
     if (!entry) return notify("Selecciona un archivo");
-    if (entry->video && !VideoDecoder::supported()) return notify("El video solo funciona en Windows");
+    if (entry->video && !VideoDecoder::supported()) return notify("Este dispositivo no admite video");
 
     auto layer = m_editor->m_editorLayer;
     auto win = CCDirector::sharedDirector()->getWinSize();
@@ -150,7 +159,8 @@ void MediaPopup::insert() {
     // 914 es el objeto de texto: no tiene hitbox y GD ya lo guarda en el nivel
     auto object = typeinfo_cast<TextGameObject*>(layer->createObject(914, pos, false));
     if (!object) return notify("No se pudo crear el objeto");
-    object->updateTextObject(media::Marker{ m_selected, m_opacity, m_tint, m_front }.str(), false);
+    object->updateTextObject(media::Marker{
+        m_selected, m_opacity, m_tint, m_front, m_style, media::extensionOf(*entry) }.str(), false);
     this->onClose(nullptr);
 }
 
@@ -170,8 +180,72 @@ void MediaPopup::apply() {
         marker->opacity = m_opacity;
         marker->tint = m_tint;
         marker->front = m_front;
+        marker->style = m_style;
+        if (auto entry = media::find(marker->id)) marker->ext = media::extensionOf(*entry);
         text->updateTextObject(marker->str(), false);
         ++changed;
     }
     notify(changed ? fmt::format("{} objeto(s) actualizados", changed) : "No hay objetos multimedia seleccionados", changed > 0);
+}
+
+TriggerPopup* TriggerPopup::create(EditorUI* editor) {
+    auto ret = new TriggerPopup();
+    if (ret->init(editor)) {
+        ret->autorelease();
+        return ret;
+    }
+    delete ret;
+    return nullptr;
+}
+
+bool TriggerPopup::init(EditorUI* editor) {
+    if (!Popup::init(320.f, 220.f)) return false;
+    m_editor = editor;
+    this->setTitle("Trigger de media");
+
+    auto menu = CCMenu::create();
+    menu->setPosition({ 0, 0 });
+    m_mainLayer->addChild(menu, 1);
+    auto add = [menu](char const* text, CCPoint pos, geode::Function<void()> action) {
+        auto sprite = ButtonSprite::create(text);
+        sprite->setScale(.6f);
+        auto item = CCMenuItemExt::createSpriteExtra(sprite, [action = std::move(action)](auto) mutable {
+            action();
+        });
+        item->setPosition(pos);
+        menu->addChild(item);
+    };
+    auto label = [this](char const* text, CCPoint pos, float scale) {
+        auto l = CCLabelBMFont::create(text, "bigFont.fnt");
+        l->setPosition(pos);
+        l->setScale(scale);
+        m_mainLayer->addChild(l);
+        return l;
+    };
+
+    add("-", { 90, 160 }, [this] { m_group = std::max(1, m_group - 1); this->refresh(); });
+    m_groupLabel = label("", { 160, 160 }, .45f);
+    add("+", { 230, 160 }, [this] { m_group = std::min(9999, m_group + 1); this->refresh(); });
+    add("Cambiar modo", { 160, 126 }, [this] { m_mode = (m_mode + 1) % 3; this->refresh(); });
+    m_modeLabel = label("", { 160, 96 }, .45f);
+    add("Crear trigger", { 160, 58 }, [this] { this->place(); });
+    label("Pon tu foto o video en el mismo grupo", { 160, 24 }, .3f);
+    this->refresh();
+    return true;
+}
+
+void TriggerPopup::refresh() {
+    char const* names[] = { "Ver normal", "Ver puntitos", "Ocultar" };
+    m_groupLabel->setString(fmt::format("Grupo {}", m_group).c_str());
+    m_modeLabel->setString(names[m_mode]);
+}
+
+void TriggerPopup::place() {
+    auto layer = m_editor->m_editorLayer;
+    auto win = CCDirector::sharedDirector()->getWinSize();
+    auto pos = layer->m_objectLayer->convertToNodeSpace({ win.width / 2, win.height / 2 });
+    auto object = typeinfo_cast<TextGameObject*>(layer->createObject(914, pos, false));
+    if (!object) return notify("No se pudo crear el trigger");
+    object->updateTextObject(media::Trigger{ m_group, m_mode }.str(), false);
+    this->onClose(nullptr);
 }
