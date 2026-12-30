@@ -11,7 +11,13 @@
 using namespace geode::prelude;
 
 namespace {
-// Dibuja las imagenes y videos encima de sus objetos ancla. Uno por nivel abierto.
+// Oculta las letras del objeto ancla
+void hideGlyphs(CCNode* object) {
+    if (auto children = object->getChildren()) {
+        for (auto child : CCArrayExt<CCNode*>(children)) child->setVisible(false);
+    }
+}
+
 class MediaOverlay : public CCNode {
     struct Video {
         std::unique_ptr<VideoDecoder> decoder;
@@ -132,7 +138,7 @@ private:
             if (!video.decoder || !video.texture) continue;
             int w = 0, h = 0;
             if (!video.decoder->poll(pixels, w, h) || w != video.width || h != video.height) continue;
-#ifdef GEODE_IS_WINDOWS
+#if defined(GEODE_IS_WINDOWS) || defined(GEODE_IS_ANDROID)
             ccGLBindTexture2D(video.texture->getName());
             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
 #endif
@@ -142,6 +148,7 @@ private:
     void sync(Item& item) {
         TextGameObject* object = item.object;
         CCSprite* sprite = item.sprite;
+        hideGlyphs(object);
         if (!sprite) return;
         auto base = media::baseSize(item.marker.id);
         auto size = sprite->getContentSize();
@@ -166,9 +173,10 @@ private:
 }
 
 class $modify(LMOTextObject, TextGameObject) {
-    // Muestra un texto en blanco, pero conserva la configuracion en m_text para que se guarde
+    // Conserva la configuracion en m_text para que se guarde, sin mostrar letras
     void hideMarker(std::string const& text, media::Marker const& marker, bool defaultFont) {
-        TextGameObject::updateTextObject(" ", defaultFont);
+        TextGameObject::updateTextObject(".", defaultFont);
+        hideGlyphs(this);
         m_text = text;
         this->setContentSize(media::baseSize(marker.id));
     }
